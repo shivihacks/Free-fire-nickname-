@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TagCraft — FF Name Studio &amp; Unicode Nickname Utility</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS — TACTICAL PRECISION PALETTE
+       ========================================================================== */
+    :root {
+      --bg-canvas: #0c0e12;
+      --bg-surface: #13161c;
+      --bg-elevated: #1a1e26;
+      --bg-hover: #1f242e;
+      --bg-input: #090b0e;
+
+      --border-hairline: #242934;
+      --border-strong: #323948;
+
+      --accent-amber: #f59e0b;
+      --accent-amber-hover: #fbbf24;
+      --accent-amber-muted: rgba(245, 158, 11, 0.12);
+      --accent-emerald: #10b981;
+      --accent-emerald-muted: rgba(16, 185, 129, 0.14);
+      --accent-danger: #ef4444;
+      --accent-danger-muted: rgba(239, 68, 68, 0.12);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+      --radius: 6px;
+      --radius-sm: 4px;
+      --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.45);
+      --shadow-elevated: 0 8px 24px rgba(0, 0, 0, 0.55);
+
+      --preview-size: 19px;
+      --ease-tactile: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE TYPOGRAPHY
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 100vh;
+      line-height: 1.45;
+      overflow-x: hidden;
+      padding-bottom: 56px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      transition: background-color 0.14s var(--ease-tactile), border-color 0.14s var(--ease-tactile), color 0.14s var(--ease-tactile), transform 0.1s var(--ease-tactile);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* ==========================================================================
+       3. COMPACT UTILITY HEADER
+       ========================================================================== */
+    .app-header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 54px;
+      padding: 8px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-slash {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-weight: 400;
+    }
+
+    .brand-sub {
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 0.86rem;
+    }
+
+    .header-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hdr-btn {
+      height: 34px;
+      padding: 0 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background-color: var(--bg-elevated);
+      border-color: var(--border-hairline);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hdr-btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .hdr-btn.active-toggle {
+      background-color: var(--accent-amber-muted);
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    .mono-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 1px 5px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       4. STICKY WORKSPACE BAR (INPUT + SQUAD SLOT PREVIEW)
+       ========================================================================== */
+    .workspace-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 12px 0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Input Box Assembly */
+    .input-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .input-field-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 4px 8px 4px 12px;
+      transition: border-color 0.14s var(--ease-tactile);
+    }
+
+    .input-field-row:focus-within {
+      border-color: var(--accent-amber);
+    }
+
+    .main-name-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      height: 36px;
+      letter-spacing: 0.01em;
+    }
+
+    .main-name-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .ff-limit-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ff-limit-pill.over-limit {
+      background-color: var(--accent-danger-muted);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .icon-clear-btn {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+
+    .icon-clear-btn:hover {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .input-action-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary-amber {
+      height: 34px;
+      padding: 0 12px;
+      background-color: var(--accent-amber);
+      color: #0c0e12;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary-amber:hover {
+      background-color: var(--accent-amber-hover);
+    }
+
+    .btn-secondary-util {
+      height: 34px;
+      padding: 0 10px;
+      background-color: var(--bg-elevated);
+      border-color: var(--border-hairline);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-secondary-util:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    /* Recent History Inline Strip */
+    .recent-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .recent-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .recent-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .recent-chip {
+      height: 24px;
+      padding: 0 8px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      background-color: var(--bg-elevated);
+      border-color: var(--border-hairline);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+
+    .recent-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .recent-clear {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+
+    .recent-clear:hover {
+      color: var(--accent-danger);
+    }
+
+    /* Squad-Slot Live Verification Strip */
+    .squad-slot-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .slot-meta-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .slot-meta-title {
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slot-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-emerald);
+    }
+
+    .squad-roster-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      border-left: 3px solid var(--accent-amber);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .roster-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .rank-emblem {
+      width: 34px;
+      height: 34px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .roster-text-col {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .roster-sub-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .lvl-tag {
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    .roster-live-tag {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .slot-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       5. CATEGORY TABS & SECONDARY FILTER TOOLBAR
+       ========================================================================== */
+    .filter-section {
+      margin-top: 14px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .category-tabs {
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .category-tabs::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .category-tabs::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+    }
+
+    .cat-tab {
+      height: 40px;
+      padding: 0 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: 0;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cat-tab:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-hover);
+    }
+
+    .cat-tab.active {
+      color: var(--accent-amber);
+      border-bottom-color: var(--accent-amber);
+      background-color: rgba(245, 158, 11, 0.05);
+    }
+
+    .cat-tab-num {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .cat-tab.active .cat-tab-num {
+      color: var(--accent-amber);
+    }
+
+    /* Toolbar Row */
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-field-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .search-field-wrap svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .toolbar-search {
+      width: 100%;
+      height: 34px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+      padding: 0 10px 0 32px;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .toolbar-search:focus {
+      border-color: var(--border-strong);
+    }
+
+    .toolbar-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-select {
+      height: 34px;
+      padding: 0 10px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .toolbar-select:hover {
+      border-color: var(--border-strong);
+    }
+
+    /* Segmented Font Size Control */
+    .size-control-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 10px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background-color: var(--bg-input);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .seg-btn {
+      height: 22px;
+      padding: 0 7px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-radius: 3px;
+    }
+
+    .seg-btn.active {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .range-track {
+      width: 78px;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+    }
+
+    .px-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      min-width: 32px;
+      text-align: right;
+    }
+
+    /* ==========================================================================
+       6. HIGH-DENSITY STRUCTURED OUTPUT LIST
+       ========================================================================== */
+    .results-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 0 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .results-status-bar strong {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+
+    .output-table {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .nick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      transition: background-color 0.12s var(--ease-tactile);
+    }
+
+    .nick-row:last-child {
+      border-bottom: none;
+    }
+
+    .nick-row:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .nick-row.is-favorite {
+      background-color: rgba(245, 158, 11, 0.03);
+    }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .row-meta {
+      width: 175px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .row-style-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-cat-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .row-unicode-output {
+      flex: 1;
+      min-width: 0;
+      font-size: var(--preview-size);
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+      word-break: break-word;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: var(--radius-sm);
+      user-select: all;
+    }
+
+    .row-unicode-output:hover {
+      background-color: rgba(255, 255, 255, 0.04);
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .row-icon-btn {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      background-color: var(--bg-elevated);
+      border-color: var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    .row-icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .row-icon-btn.active-slot {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+      background-color: var(--accent-amber-muted);
+    }
+
+    .row-icon-btn.active-fav {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+      background-color: var(--accent-amber-muted);
+    }
+
+    .btn-copy-row {
+      height: 36px;
+      min-width: 82px;
+      padding: 0 12px;
+      background-color: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-copy-row:hover {
+      background-color: var(--accent-amber);
+      border-color: var(--accent-amber);
+      color: #0c0e12;
+    }
+
+    .btn-copy-row.copied-state {
+      background-color: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+      color: #061811;
+    }
+
+    /* Mobile Row Stacking (< 680px) */
+    @media (max-width: 680px) {
+      .nick-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 12px;
+      }
+
+      .row-left {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+
+      .row-meta {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .row-unicode-output {
+        padding: 6px 0;
+      }
+
+      .row-actions {
+        justify-content: flex-end;
+      }
+
+      .btn-copy-row {
+        flex: 1;
+        min-height: 44px;
+      }
+
+      .row-icon-btn {
+        width: 44px;
+        height: 44px;
+      }
+    }
+
+    /* ==========================================================================
+       7. PAGINATION, EMPTY STATE & FOOTER
+       ========================================================================== */
+    .pagination-bar {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-load-more {
+      height: 38px;
+      padding: 0 18px;
+      background-color: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .btn-load-more:hover {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    .empty-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+    }
+
+    .empty-box h3 {
+      font-size: 0.96rem;
+      margin-bottom: 4px;
+    }
+
+    .empty-box p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .studio-footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .studio-footer code {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       8. TACTILE TOAST NOTIFICATION
+       ========================================================================== */
+    .toast-rack {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100vw - 36px);
+    }
+
+    .toast-item {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent-emerald);
+      box-shadow: var(--shadow-elevated);
+      color: var(--text-primary);
+      padding: 9px 14px;
+      border-radius: var(--radius);
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: toastIn 0.16s var(--ease-tactile) forwards;
+    }
+
+    .toast-item.amber {
+      border-left-color: var(--accent-amber);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       COMPACT UTILITY HEADER
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="shell header-inner">
+      <div class="brand-mark">
+        <div class="brand-icon" aria-hidden="true">
+          <!-- Custom Geometric Crosshair / Tag Emblem SVG -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="square">
+            <path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3"/>
+            <path d="M8 12h8M12 8v8"/>
+          </svg>
+        </div>
+        <div class="brand-name">
+          <span>TagCraft</span>
+          <span class="brand-slash">//</span>
+          <span class="brand-sub">FF Name Studio</span>
+        </div>
+      </div>
+
+      <nav class="header-tools" aria-label="Studio Utilities">
+        <button type="button" id="toggleFavFilterBtn" class="hdr-btn" title="Show saved favorites">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span>Favorites</span>
+          <span id="favCounterBadge" class="mono-badge">0</span>
+        </button>
+
+        <button type="button" id="copyAllBtn" class="hdr-btn" title="Copy all currently listed nicknames">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span>Copy All</span>
+        </button>
+
+        <button type="button" id="exportTxtBtn" class="hdr-btn" title="Download generated nicknames as .TXT">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Export .TXT</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       STICKY WORKSPACE BAR: INPUT + SQUAD SLOT PREVIEW
+       ======================================================================== -->
+  <section class="workspace-sticky" aria-label="Nickname Input and Live Squad Slot Preview">
+    <div class="shell workspace-grid">
+      <!-- Left: Name Input & Quick Generators -->
+      <div class="input-panel">
+        <div class="input-field-row">
+          <input
+            type="text"
+            id="nameInput"
+            class="main-name-input"
+            value="SHIVA"
+            maxlength="24"
+            inputmode="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Enter name or ID (e.g. RAISTAR, VIPER)..."
+            aria-label="Enter Free Fire nickname"
+          />
+          <span id="ffLimitBadge" class="ff-limit-pill" title="Free Fire enforces a 12-character limit on standard nicknames">5 / 12 FF</span>
+          <button type="button" id="clearInputBtn" class="icon-clear-btn" title="Clear input" aria-label="Clear input">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="input-action-strip">
+          <div class="action-btn-group">
+            <button type="button" id="randomProBtn" class="btn-primary-amber" title="Generate a random pro gaming callsign">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+                <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+              </svg>
+              <span>Random Callsign</span>
+            </button>
+
+            <button type="button" id="randomWrapBtn" class="btn-secondary-util" title="Wrap current name in random Free Fire symbols">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
+              </svg>
+              <span>Random Wrapper</span>
+            </button>
+          </div>
+
+          <!-- Recent History Strip -->
+          <div class="recent-bar" aria-label="Recent names">
+            <span class="recent-label">Recent:</span>
+            <div id="recentList" style="display: inline-flex; gap: 4px;"></div>
+            <button type="button" id="clearRecentBtn" class="recent-clear" title="Clear recent history">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: In-Game Squad Slot Verification Strip -->
+      <div class="squad-slot-panel">
+        <div class="slot-meta-header">
+          <span class="slot-meta-title">
+            <span class="slot-dot"></span>
+            <span>Squad-Slot Unicode Check</span>
+          </span>
+          <span id="activeSlotStyleLabel" style="font-family: var(--font-mono); font-size: 0.7rem;">#1 Legend Wings</span>
+        </div>
+
+        <div class="squad-roster-strip">
+          <div class="roster-identity">
+            <div class="rank-emblem" aria-hidden="true">
+              <!-- Tactical Rank Chevron SVG -->
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2">
+                <polygon points="12 2 19 8 19 16 12 22 5 16 5 8 12 2"/>
+                <polyline points="9 12 12 9 15 12"/>
+              </svg>
+            </div>
+            <div class="roster-text-col">
+              <div class="roster-sub-row">
+                <span class="lvl-tag">LV.74</span>
+                <span>GUILD: IND•PRO</span>
+                <span id="slotCharLen">11 chars</span>
+              </div>
+              <div id="squadSlotOutput" class="roster-live-tag">꧁༒𝐒𝐇𝐈𝐕𝐀༒꧂</div>
+            </div>
+          </div>
+
+          <div class="slot-controls">
+            <button type="button" id="nextSlotStyleBtn" class="btn-secondary-util" title="Cycle next style in slot">Next</button>
+            <button type="button" id="copySlotBtn" class="btn-primary-amber" title="Copy active slot nickname">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MAIN CONTENT AREA
+       ======================================================================== -->
+  <main class="shell">
+    <!-- Category Tabs & Filter Toolbar -->
+    <section class="filter-section" aria-label="Style Categories and Controls">
+      <div id="categoryTabs" class="category-tabs" role="tablist"></div>
+
+      <div class="toolbar-row">
+        <div class="search-field-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            id="searchInput"
+            class="toolbar-search"
+            placeholder="Filter by style name or symbol (e.g. crown, ak47, blank, wing)..."
+            aria-label="Filter nickname styles"
+          />
+        </div>
+
+        <div class="toolbar-right-controls">
+          <select id="sortSelect" class="toolbar-select" aria-label="Sort order">
+            <option value="popular">Sort: Popular</option>
+            <option value="newest">Sort: Newest</option>
+            <option value="favorites">Sort: Favorites First</option>
+          </select>
+
+          <div class="size-control-box" title="Adjust preview font size only (copied text remains unchanged)">
+            <div class="seg-group" role="group" aria-label="Font size presets">
+              <button type="button" class="seg-btn" data-px="15">S</button>
+              <button type="button" class="seg-btn active" data-px="19">M</button>
+              <button type="button" class="seg-btn" data-px="25">L</button>
+            </div>
+            <input
+              type="range"
+              id="fontRange"
+              class="range-track"
+              min="14"
+              max="32"
+              value="19"
+              aria-label="Preview font size slider"
+            />
+            <span id="fontPxReadout" class="px-label">19px</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Count Status -->
+    <div class="results-status-bar">
+      <div id="resultsCountText">Showing <strong>0</strong> of <strong>168</strong> styles</div>
+      <div>Click any nickname or <strong>Copy</strong> to copy exact Unicode string</div>
+    </div>
+
+    <!-- High-Density Nickname Output Table -->
+    <section id="outputTable" class="output-table" aria-label="Generated Nickname Styles"></section>
+
+    <!-- Empty Filter State -->
+    <div id="emptyStateBox" class="empty-box" style="display: none;">
+      <h3>No matching nickname styles</h3>
+      <p>Clear your search query or switch back to All Styles to view all 168 templates.</p>
+      <button type="button" id="resetFiltersBtn" class="btn-primary-amber" style="margin: 0 auto;">Reset Filters</button>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div id="paginationBar" class="pagination-bar">
+      <button type="button" id="loadMoreBtn" class="btn-load-more">Load More (+35)</button>
+      <button type="button" id="showAllBtn" class="btn-load-more">Show All</button>
+    </div>
+
+    <!-- Compact Footer -->
+    <footer class="studio-footer">
+      <div>TagCraft // FF Name Studio &mdash; Self-contained offline Unicode utility</div>
+      <div>Blank space codes: <code>U+3164</code> (Hangul Filler) &amp; <code>U+2800</code> (Braille Blank)</div>
+    </footer>
+  </main>
+
+  <!-- Toast Notification Rack -->
+  <div id="toastRack" class="toast-rack" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       JAVASCRIPT: MODULAR UNICODE ENGINE & UI CONTROLLER
+       ======================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* ----------------------------------------------------------------------
+         1. UNICODE ALPHABET MAPPINGS (SURROGATE-SAFE CODEPOINT ARRAYS)
+         ---------------------------------------------------------------------- */
+      const ASCII_SOURCE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+      const UNICODE_ALPHABETS = {
+        normal: null,
+        fullwidth: "ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ０１２３４５６７８９",
+        fraktur: "𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷0123456789",
+        boldFraktur: "𝕬𝕭𝕮𝕯𝕰𝕱𝕲𝕳𝕴𝕵𝕶𝕷𝕸𝕹𝕺𝕻𝕼𝕽𝕾𝕿𝖀𝖁𝖂𝖃𝖄𝖅𝖆𝖇𝖈𝖉𝖊𝖋𝖌𝖍𝖎𝖏𝖐𝖑𝖒𝖓𝖔𝖕𝖖𝖗𝖘𝖙𝖚𝖛𝖜𝖝𝖞𝖟0123456789",
+        script: "𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏0123456789",
+        boldScript: "𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃0123456789",
+        doubleStruck: "𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡",
+        sansBold: "𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵",
+        sansItalic: "𝘈𝘉𝘊𝘋𝘌𝘍𝘎𝘏𝘐𝘑𝘒𝘓𝘔𝘕𝘖𝘗𝘘𝘙𝘚𝘛𝘜𝘝𝘞𝘟𝘠𝘡𝘢𝘣𝘤𝘥𝘦𝘧𝘨𝘩𝘪𝘫𝘬𝘭𝘮𝘯𝘰𝘱𝘲𝘳𝘴𝘵𝘶𝘷𝘸𝘹𝘺𝘻0123456789",
+        sansBoldItalic: "𝘼𝘽𝘾𝘿𝙀𝙁𝙂𝙃𝙄𝙅𝙆𝙇𝙈𝙉𝙊𝙋𝙌𝙍𝙎𝙏𝙐𝙑𝙒𝙓𝙔𝙕𝙖𝙗𝘤𝙙𝙚𝙛𝙜𝙝𝙞𝙟𝙠𝙡𝙢𝙣𝙤𝙥𝙦𝙧𝙨𝙩𝙪𝙫𝙬𝙭𝙮𝙯0123456789",
+        serifBold: "𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝗠𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗",
+        serifItalic: "𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍𝑎𝑏𝑐𝑑𝑒𝑓𝑔ℎ𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧0123456789",
+        monospace: "𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿",
+        smallCaps: "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ0123456789",
+        circled: "ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ⓪①②③④⑤⑥⑦⑧⑨",
+        circledDark: "🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦𝅧🅨𝅩🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦𝅧🅨𝅩⓿❶❷❸❹❺❻❼❽❾",
+        squared: "🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉0123456789",
+        squaredDark: "🅰🅱🅲🅳🅴🅵🅶🅷🅸🅹🅺🅻🅼🅽🅾🅿🆀🆁🆂🆃🆄🆅🆆🆇🆈🆉🅰🅱🅲🅳🅴🅵🅶🅷🅸🅹🅺🅻🅼🅽🅾🅿🆀🆁🆂🆃🆄🆅🆆🆇🆈🆉0123456789",
+        parenthesized: "⒜⒝⒞⒟⒠⒡⒢⒣⒤⒥⒦⒧⒨⒩⒪⒫⒬⒭⒮⒯⒰⒱⒲⒳⒴⒵⒜⒝⒞⒟⒠⒡⒢⒣⒤⒥⒦⒧⒨⒩⒪⒫⒬⒭⒮⒯⒰⒱⒲⒳⒴⒵0⑴⑵⑶⑷⑸⑹⑺⑻⑼",
+        asianStyle: "卂乃匚刀乇下厶卄工丁长乚从几口尸㔿尺丂丅凵リ山乂丫乙卂乃匚刀乇下厶卄工丁长乚从几口尸㔿尺丂丅凵リ山乂丫乙0123456789",
+        thaiStyle: "ค๒ƈɗєŦﻮђเןкɭ๓ภ๏קợгรՇยשฬאץչค๒ƈɗєŦﻮђเןкɭ๓ภ๏קợгรՇยשฬאץչ0123456789",
+        currencyStyle: "₳฿₵ĐɆ₣₲ⱧłJ₭Ⱡ₥₦Ø₱QⱤ₴₮ɄV₩ӾɎⱫ₳฿₵ĐɆ₣₲ⱧłJ₭Ⱡ₥₦Ø₱QⱤ₴₮ɄV₩ӾɎⱫ0123456789",
+        weirdSymbols: "ǟɮƈɖɛʄɢɦɨʝӄʟʍռօքզʀֆȶʊʋաӼʏʐǟɮƈɖɛʄɢɦɨʝӄʟʍռօքզʀֆȶʊʋաӼʏʐ0123456789",
+        greekLook: "ΛΒϾÐΞFGHłJКŁMЛØPǪЯSŦЦVWΧYΖαв¢∂єfgнιנкℓмησρqяѕтυνωχуz0123456789",
+        superscript: "ᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾQᴿˢᵀᵁⱽᵂˣʸᶻᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ⁰¹²³⁴⁵⁶⁷⁸⁹"
+      };
+
+      const SOURCE_CHARS = Array.from(ASCII_SOURCE);
+      const COMPILED_MAPS = {};
+      Object.keys(UNICODE_ALPHABETS).forEach((key) => {
+        if (UNICODE_ALPHABETS[key]) {
+          COMPILED_MAPS[key] = Array.from(UNICODE_ALPHABETS[key]);
+        }
+      });
+
+      function applyTypography(text, fontKey, joinerType) {
+        let output = text;
+        if (fontKey && COMPILED_MAPS[fontKey]) {
+          const targetMap = COMPILED_MAPS[fontKey];
+          output = Array.from(output)
+            .map((char) => {
+              const index = SOURCE_CHARS.indexOf(char);
+              return index !== -1 && targetMap[index] ? targetMap[index] : char;
+            })
+            .join("");
+        }
+
+        switch (joinerType) {
+          case "spaced":
+            return Array.from(output).join(" ");
+          case "dotJoin":
+            return Array.from(output).join("•");
+          case "starJoin":
+            return Array.from(output).join("★");
+          case "slashJoin":
+            return Array.from(output).join("么");
+          case "strike":
+            return Array.from(output).map((c) => c + "\u0336").join("");
+          case "underline":
+            return Array.from(output).map((c) => c + "\u0332").join("");
+          case "doubleUnderline":
+            return Array.from(output).map((c) => c + "\u0333").join("");
+          case "sparkles":
+            return Array.from(output).map((c) => c + "\u0489").join("");
+          case "wave":
+            return Array.from(output).map((c) => c + "\u0303").join("");
+          default:
+            return output;
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         2. 168 DISTINCT FREE FIRE TEMPLATES ACROSS 12 CATEGORIES
+         ---------------------------------------------------------------------- */
+      const CATEGORY_LIST = [
+        "All Styles",
+        "Pro Player",
+        "Attitude",
+        "Royal",
+        "Killer Style",
+        "Symbols",
+        "Simple Stylish",
+        "Invisible / Blank",
+        "Clan Tags",
+        "Short Names",
+        "Unique Fonts",
+        "Girls Gaming",
+        "Boys Gaming"
+      ];
+
+      // [id, styleName, category, prefix, suffix, fontKey, joiner, popularityScore]
+      const TEMPLATES = [
+        // Pro Player (20)
+        [1, "Legend Wings", "Pro Player", "꧁༒", "༒꧂", "serifBold", null, 100],
+        [2, "Raistar Crown", "Pro Player", "亗 ", " 亗", "sansBold", null, 99],
+        [3, "White444 Brackets", "Pro Player", "『", "』", "fullwidth", null, 98],
+        [4, "B2K Cross Blade", "Pro Player", "乂", "乂", "sansBold", null, 97],
+        [5, "SK Sabir Boss", "Pro Player", "么", "么", "smallCaps", null, 96],
+        [6, "Vincenzo Smile", "Pro Player", "ツ", "ツ", "sansBoldItalic", null, 95],
+        [7, "Japanese Slash", "Pro Player", "", "メ", "sansBold", null, 94],
+        [8, "Esports Star", "Pro Player", "★彡", "彡★", "serifBold", null, 93],
+        [9, "Classic Wings", "Pro Player", "꧁", "꧂", "boldScript", null, 92],
+        [10, "Badge 99 Frame", "Pro Player", "◥꧁ད", "ཌ꧂◤", "sansBold", null, 91],
+        [11, "Gyan Gaming Pro", "Pro Player", "乡", "乡", "doubleStruck", null, 90],
+        [12, "Total Gaming Tag", "Pro Player", "⚡", "⚡", "sansBoldItalic", null, 89],
+        [13, "M8N Sniper", "Pro Player", "❖", "❖", "smallCaps", null, 88],
+        [14, "Ruok FF Style", "Pro Player", "๖ۣۜ", "࿐", "smallCaps", null, 87],
+        [15, "Nobru Champion", "Pro Player", "『么』", "", "sansBold", null, 86],
+        [16, "Loud Esports", "Pro Player", "【", "】", "monospace", null, 85],
+        [17, "Tonde Gamer", "Pro Player", "×͜× ", "", "sansBold", null, 84],
+        [18, "AS Gaming Star", "Pro Player", "★", "★", "fullwidth", null, 83],
+        [19, "Grandmaster Crest", "Pro Player", "◈", "◈", "serifBold", null, 82],
+        [20, "Heroic Division", "Pro Player", "《", "》", "boldFraktur", null, 81],
+
+        // Attitude (16)
+        [21, "Smirk Devil", "Attitude", "╰‿╯", "╰‿╯", "sansBold", null, 95],
+        [22, "Bad Boy Aura", "Attitude", "꧁•", "•꧂", "boldFraktur", null, 90],
+        [23, "No Mercy", "Attitude", "☠︎ ", " ☠︎", "sansBoldItalic", null, 89],
+        [24, "Unstoppable", "Attitude", "⚡么", "么⚡", "sansBold", null, 88],
+        [25, "Savage Mode", "Attitude", "父", "父", "greekLook", null, 87],
+        [26, "Toxic Zone", "Attitude", "☣", "☣", "sansBold", null, 86],
+        [27, "God Tag Suffix", "Attitude", "★", "ᴳᵒᵈ", "smallCaps", null, 85],
+        [28, "Zero Fear", "Attitude", "×", "×", "currencyStyle", null, 84],
+        [29, "Rebel Soul", "Attitude", "༒", "༒", "fraktur", null, 83],
+        [30, "Not Your Level", "Attitude", "『", "』⁴⁴⁴", "sansBold", null, 82],
+        [31, "Broken Rules", "Attitude", "么", "么⁹⁹⁹", "smallCaps", null, 81],
+        [32, "Boss Mentality", "Attitude", "♛", "♛", "boldFraktur", null, 80],
+        [33, "Cold Blooded", "Attitude", "❄", "❄", "doubleStruck", null, 79],
+        [34, "Dark Attitude", "Attitude", "◥", "◤", "sansBold", null, 78],
+        [35, "Lone Warrior", "Attitude", "༺", "༻", "script", null, 77],
+        [36, "Silent Swagger", "Attitude", "彡", "彡", "asianStyle", null, 76],
+
+        // Royal (15)
+        [37, "Royal Maharaja", "Royal", "꧁ঔৣ☬✞", "✞☬ঔৣ꧂", "boldScript", null, 96],
+        [38, "Emperor Crown", "Royal", "♛꧁", "꧂♛", "serifBold", null, 92],
+        [39, "Golden King", "Royal", "♔", "♔", "boldFraktur", null, 90],
+        [40, "Imperial Crest", "Royal", "꧁༺", "༻꧂", "script", null, 89],
+        [41, "Sultan Throne", "Royal", "۩", "۩", "serifBold", null, 88],
+        [42, "Majesty Wings", "Royal", "༺༒", "༒༻", "boldScript", null, 87],
+        [43, "Diamond Monarch", "Royal", "❖꧁", "꧂❖", "doubleStruck", null, 86],
+        [44, "Nawab Style", "Royal", "★꧁", "꧂★", "serifItalic", null, 85],
+        [45, "Sacred Lotus", "Royal", "❀", "❀", "boldScript", null, 84],
+        [46, "Royal Fleur", "Royal", "⚜", "⚜", "serifBold", null, 83],
+        [47, "Dynasty Seal", "Royal", "【♛", "♛】", "smallCaps", null, 82],
+        [48, "Sovereign", "Royal", "꧁☆", "☆꧂", "boldFraktur", null, 81],
+        [49, "Crown Prince", "Royal", "亗 ♛", " 亗", "sansBold", null, 80],
+        [50, "Grand Duke", "Royal", "『♔", "♔』", "serifBold", null, 79],
+        [51, "Regal Aura", "Royal", "✧༺", "༻✧", "script", null, 78],
+
+        // Killer Style (16)
+        [52, "AK47 Assault", "Killer Style", "▄︻デ", "══━一", "sansBold", null, 97],
+        [53, "AWM Headshot", "Killer Style", "︻デ═一 ", "", "sansBoldItalic", null, 95],
+        [54, "M1887 One Tap", "Killer Style", "╾━╤デ╦︻", "", "sansBold", null, 94],
+        [55, "Katana Slash", "Killer Style", "⚔", "⚔", "boldFraktur", null, 92],
+        [56, "Grim Reaper", "Killer Style", "☠", "☠", "fraktur", null, 91],
+        [57, "Double Dagger", "Killer Style", "†", "†", "boldFraktur", null, 90],
+        [58, "Crosshair Target", "Killer Style", "⌖", "⌖", "monospace", null, 89],
+        [59, "Sniper Scope", "Killer Style", "⊕", "⊕", "sansBold", null, 88],
+        [60, "Silent Assassin", "Killer Style", "『☠』", "", "greekLook", null, 87],
+        [61, "Blood Blade", "Killer Style", "╰•", "•╯", "currencyStyle", null, 86],
+        [62, "Dual Pistols", "Killer Style", "⌐╦╦═─ ", "", "sansBold", null, 85],
+        [63, "Headshot King", "Killer Style", "⚡", " ᶠᶠ", "sansBoldItalic", null, 84],
+        [64, "Death Mark", "Killer Style", "✖", "✖", "sansBold", null, 83],
+        [65, "Venom Strike", "Killer Style", "༒☠", "☠༒", "sansBold", null, 82],
+        [66, "Shadow Hunter", "Killer Style", "◥◣", "◢◤", "smallCaps", null, 81],
+        [67, "Soul Collector", "Killer Style", "†꧁", "꧂†", "fraktur", null, 80],
+
+        // Symbols (16)
+        [68, "Swirl Ornament", "Symbols", "ꔛ", "ꔛ", "smallCaps", null, 91],
+        [69, "Butterfly Wings", "Symbols", "ʚ", "ɞ", "script", null, 90],
+        [70, "Celtic Knot", "Symbols", "༺", "༻", "doubleStruck", null, 89],
+        [71, "Sparkle Burst", "Symbols", "✦", "✦", "sansBold", null, 88],
+        [72, "Twin Trident", "Symbols", "Ψ", "Ψ", "serifBold", null, 87],
+        [73, "Omega Frame", "Symbols", "Ω", "Ω", "greekLook", null, 86],
+        [74, "Music Vibes", "Symbols", "♫", "♫", "boldScript", null, 85],
+        [75, "Yin Yang Balance", "Symbols", "☯", "☯", "sansBold", null, 84],
+        [76, "Radiation Zone", "Symbols", "☢", "☢", "monospace", null, 83],
+        [77, "Lightning Bolt", "Symbols", "↯", "↯", "sansBoldItalic", null, 82],
+        [78, "Starry Orbit", "Symbols", "✩°｡⋆", "⋆｡°✩", "smallCaps", null, 81],
+        [79, "Tribal Spear", "Symbols", "➳", "➳", "serifBold", null, 80],
+        [80, "Diamond Cage", "Symbols", "❖◈", "◈❖", "sansBold", null, 79],
+        [81, "Moon & Stars", "Symbols", "☾", "☽", "script", null, 78],
+        [82, "Infinity Loop", "Symbols", "∞", "∞", "doubleStruck", null, 77],
+        [83, "Checkmate", "Symbols", "♞", "♞", "boldFraktur", null, 76],
+
+        // Simple Stylish (16)
+        [84, "Vaporwave Fullwidth", "Simple Stylish", "", "", "fullwidth", null, 96],
+        [85, "Clean Small Caps", "Simple Stylish", "", "", "smallCaps", null, 95],
+        [86, "Bold Sans Pro", "Simple Stylish", "", "", "sansBold", null, 94],
+        [87, "Bold Italic Speed", "Simple Stylish", "", "", "sansBoldItalic", null, 93],
+        [88, "Double Struck Math", "Simple Stylish", "", "", "doubleStruck", null, 92],
+        [89, "Gothic Fraktur", "Simple Stylish", "", "", "boldFraktur", null, 91],
+        [90, "Calligraphy Bold", "Simple Stylish", "", "", "boldScript", null, 90],
+        [91, "Monospace Code", "Simple Stylish", "", "", "monospace", null, 89],
+        [92, "Circled Bubbles", "Simple Stylish", "", "", "circled", null, 88],
+        [93, "Dark Circles", "Simple Stylish", "", "", "circledDark", null, 87],
+        [94, "Squared Blocks", "Simple Stylish", "", "", "squared", null, 86],
+        [95, "Dark Squares", "Simple Stylish", "", "", "squaredDark", null, 85],
+        [96, "Aesthetic Spaced", "Simple Stylish", "", "", "fullwidth", "spaced", 84],
+        [97, "Dot Separated", "Simple Stylish", "", "", "smallCaps", "dotJoin", 83],
+        [98, "Strikethrough Slash", "Simple Stylish", "", "", "sansBold", "strike", 82],
+        [99, "Underlined Clean", "Simple Stylish", "", "", "sansBold", "underline", 81],
+
+        // Invisible / Blank (10)
+        [100, "FF Blank Space (Single U+3164)", "Invisible / Blank", "\u3164", "", "normal", null, 98],
+        [101, "FF Double Blank Space (U+3164 x2)", "Invisible / Blank", "\u3164\u3164", "", "normal", null, 96],
+        [102, "FF Triple Blank Space (U+3164 x3)", "Invisible / Blank", "\u3164\u3164\u3164", "", "normal", null, 94],
+        [103, "Braille Blank Space (U+2800 x2)", "Invisible / Blank", "\u2800\u2800", "", "normal", null, 92],
+        [104, "Invisible Prefix + Name", "Invisible / Blank", "\u3164\u3164", "", "sansBold", null, 90],
+        [105, "Name + Invisible Tail", "Invisible / Blank", "", "\u3164\u3164", "smallCaps", null, 88],
+        [106, "Invisible Winged Space", "Invisible / Blank", "꧁\u3164\u3164", "\u3164\u3164꧂", "normal", null, 87],
+        [107, "Crown + Blank Space", "Invisible / Blank", "亗\u3164", "\u3164亗", "normal", null, 86],
+        [108, "Bracket Blank ID", "Invisible / Blank", "『\u3164\u3164", "』", "normal", null, 85],
+        [109, "Stealth Dot Blank", "Invisible / Blank", "\u3164・", "・\u3164", "smallCaps", null, 84],
+
+        // Clan Tags (12)
+        [110, "IND Guild Tag", "Clan Tags", "IND•", "", "sansBold", null, 94],
+        [111, "TSG Squad Prefix", "Clan Tags", "TSG么", "", "sansBold", null, 92],
+        [112, "TG Guild Frame", "Clan Tags", "TG•", "ツ", "smallCaps", null, 91],
+        [113, "Boss Guild Tag", "Clan Tags", "BOSS•", "", "serifBold", null, 90],
+        [114, "NG Esports Tag", "Clan Tags", "NG亗", "", "sansBold", null, 89],
+        [115, "SK Clan Tag", "Clan Tags", "SK•", "メ", "sansBoldItalic", null, 88],
+        [116, "OP Squad Tag", "Clan Tags", "OP乡", "", "doubleStruck", null, 87],
+        [117, "GOD Like Guild", "Clan Tags", "GOD•", "⚡", "sansBold", null, 86],
+        [118, "TEAM X Tag", "Clan Tags", "TM×", "", "monospace", null, 85],
+        [119, "PRO Esports Frame", "Clan Tags", "『PRO』", "", "smallCaps", null, 84],
+        [120, "VIP Clan Tag", "Clan Tags", "VIP★", "", "serifBold", null, 83],
+        [121, "NXG Guild Prefix", "Clan Tags", "NXG乂", "", "sansBold", null, 82],
+
+        // Short Names (10)
+        [122, "Mini Dot", "Short Names", "•", "•", "smallCaps", null, 92],
+        [123, "Mini Slash", "Short Names", "", "么", "smallCaps", null, 91],
+        [124, "Mini Crown", "Short Names", "亗", "", "smallCaps", null, 90],
+        [125, "Mini Smile", "Short Names", "", "ツ", "smallCaps", null, 89],
+        [126, "Superscript Tag", "Short Names", "", "ᶠᶠ", "smallCaps", null, 88],
+        [127, "444 Legend Tag", "Short Names", "", "⁴⁴⁴", "sansBold", null, 87],
+        [128, "999 Legend Tag", "Short Names", "", "⁹⁹⁹", "sansBold", null, 86],
+        [129, "Mini Star", "Short Names", "★", "", "smallCaps", null, 85],
+        [130, "Mini Cross", "Short Names", "乂", "", "smallCaps", null, 84],
+        [131, "Clean Micro", "Short Names", "「", "」", "smallCaps", null, 83],
+
+        // Unique Fonts (13)
+        [132, "Asian Katakana Look", "Unique Fonts", "乡", "乡", "asianStyle", null, 93],
+        [133, "Thai Exotic Script", "Unique Fonts", "๖ۣۜ", "", "thaiStyle", null, 91],
+        [134, "Currency Hacker", "Unique Fonts", "『", "』", "currencyStyle", null, 90],
+        [135, "Greek Mythos", "Unique Fonts", "⚡", "⚡", "greekLook", null, 89],
+        [136, "Weird Mystic", "Unique Fonts", "༺", "༻", "weirdSymbols", null, 88],
+        [137, "Parenthesized ID", "Unique Fonts", "", "", "parenthesized", null, 87],
+        [138, "Sparkle Aura", "Unique Fonts", "✧", "✧", "sansBold", "sparkles", 86],
+        [139, "Double Underline", "Unique Fonts", "『", "』", "smallCaps", "doubleUnderline", 85],
+        [140, "Star Joined", "Unique Fonts", "", "", "smallCaps", "starJoin", 84],
+        [141, "Slash Joined", "Unique Fonts", "", "", "smallCaps", "slashJoin", 83],
+        [142, "Tilde Wave", "Unique Fonts", "~", "~", "sansBold", "wave", 82],
+        [143, "Superscript Mini", "Unique Fonts", "꧁", "꧂", "superscript", null, 81],
+        [144, "Cyber Matrix", "Unique Fonts", "⟦", "⟧", "monospace", null, 80],
+
+        // Girls Gaming (12)
+        [145, "Queen Crown", "Girls Gaming", "♛", "♛", "boldScript", null, 95],
+        [146, "Angel Wings", "Girls Gaming", "ʚĭɞ ", " ʚĭɞ", "script", null, 94],
+        [147, "Pink Heart Aura", "Girls Gaming", "♡", "♡", "boldScript", null, 93],
+        [148, "Sakura Blossom", "Girls Gaming", "❀", "❀", "script", null, 92],
+        [149, "Sparkle Princess", "Girls Gaming", "✦", "✦", "boldScript", null, 91],
+        [150, "Butterfly Queen", "Girls Gaming", "Ƹ̵̡Ӝ̵̨̄Ʒ ", "", "script", null, 90],
+        [151, "Cute Ribbon", "Girls Gaming", "୨୧ ", " ୨୧", "smallCaps", null, 89],
+        [152, "Starlight Diva", "Girls Gaming", "★·.·´¯`·.·★ ", " ★·.·´¯`·.·★", "script", null, 88],
+        [153, "Diamond Girl", "Girls Gaming", "❖", "❖", "boldScript", null, 87],
+        [154, "Moon Fairy", "Girls Gaming", "☾⋆⁺₊⋆ ", " ⋆⁺₊⋆☽", "smallCaps", null, 86],
+        [155, "Sweet Rose", "Girls Gaming", "꧁❀", "❀꧂", "boldScript", null, 85],
+        [156, "Miss Pro", "Girls Gaming", "Miss•", "ツ", "boldScript", null, 84],
+
+        // Boys Gaming (12)
+        [157, "Mr. Legend", "Boys Gaming", "MR•", "亗", "sansBold", null, 95],
+        [158, "King of FF", "Boys Gaming", "KING•", "♛", "serifBold", null, 94],
+        [159, "Bhai Gaming", "Boys Gaming", "꧁", " BHAI꧂", "sansBold", null, 93],
+        [160, "Devil Boy", "Boys Gaming", "╰‿╯", "么", "boldFraktur", null, 92],
+        [161, "Thunder Boy", "Boys Gaming", "⚡", " YT", "sansBoldItalic", null, 91],
+        [162, "Badshah Pro", "Boys Gaming", "亗 ", " ♛", "serifBold", null, 90],
+        [163, "Alpha Male", "Boys Gaming", "ΛLPHΛ•", "", "greekLook", null, 89],
+        [164, "Sniper Boy", "Boys Gaming", "▄︻デ", "══━一", "smallCaps", null, 88],
+        [165, "Nawabzada", "Boys Gaming", "꧁༒", " 07༒꧂", "sansBold", null, 87],
+        [166, "Dark Knight", "Boys Gaming", "⚔", "⚔", "sansBold", null, 86],
+        [167, "Pro Bro", "Boys Gaming", "『", "』OP", "fullwidth", null, 85],
+        [168, "Storm Rider", "Boys Gaming", "乡", "⚡", "sansBold", null, 84]
+      ];
+
+      const CALLSIGN_POOL = [
+        "SHIVA", "RAISTAR", "VIPER", "SHADOW", "REAPER", "BLAZE", "PHOENIX",
+        "KIRA", "ZEUS", "APEX", "TITAN", "VENOM", "GHOST", "HUNTER", "COBRA",
+        "DRAGON", "STRIKER", "FALCON", "JOKER", "RONIN", "VALKYRIE", "NOVA",
+        "LUCIFER", "DIABLO", "KAIZEN", "AKIRA", "RYUK", "ZORO", "ITACHI", "ARJUN"
+      ];
+
+      const WRAPPER_PAIRS = [
+        ["꧁༒", "༒꧂"], ["亗 ", " 亗"], ["『", "』"], ["★彡", "彡★"],
+        ["乂", "乂"], ["么", "么"], ["ツ", "ツ"], ["◥꧁ད", "ཌ꧂◤"],
+        ["▄︻デ", "══━一"], ["♛꧁", "꧂♛"], ["☠︎ ", " ☠︎"], ["⚡", "⚡"],
+        ["❖", "❖"], ["╰‿╯", "╰‿╯"], ["꧁ঔৣ☬✞", "✞☬ঔৣ꧂"], ["乡", "乡"]
+      ];
+
+      /* ----------------------------------------------------------------------
+         3. STATE & STORAGE HELPERS
+         ---------------------------------------------------------------------- */
+      const STORAGE_KEYS = {
+        FAVS: "tagcraft_ff_favs_v1",
+        RECENT: "tagcraft_ff_recent_v1"
+      };
+
+      const state = {
+        inputText: "SHIVA",
+        category: "All Styles",
+        search: "",
+        sort: "popular",
+        onlyFavorites: false,
+        fontSize: 19,
+        pageLimit: 35,
+        favorites: readStorage(STORAGE_KEYS.FAVS, []),
+        recent: readStorage(STORAGE_KEYS.RECENT, ["SHIVA", "RAISTAR", "VIPER"]),
+        slotTemplateId: 1,
+        customSlotOverride: null
+      };
+
+      function readStorage(key, fallback) {
+        try {
+          const val = localStorage.getItem(key);
+          return val ? JSON.parse(val) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function writeStorage(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch {
+          // Ignore private browsing quota errors
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         4. DOM CACHE
+         ---------------------------------------------------------------------- */
+      const el = {
+        nameInput: document.getElementById("nameInput"),
+        ffLimitBadge: document.getElementById("ffLimitBadge"),
+        clearInputBtn: document.getElementById("clearInputBtn"),
+        randomProBtn: document.getElementById("randomProBtn"),
+        randomWrapBtn: document.getElementById("randomWrapBtn"),
+        recentList: document.getElementById("recentList"),
+        clearRecentBtn: document.getElementById("clearRecentBtn"),
+
+        squadSlotOutput: document.getElementById("squadSlotOutput"),
+        activeSlotStyleLabel: document.getElementById("activeSlotStyleLabel"),
+        slotCharLen: document.getElementById("slotCharLen"),
+        nextSlotStyleBtn: document.getElementById("nextSlotStyleBtn"),
+        copySlotBtn: document.getElementById("copySlotBtn"),
+
+        toggleFavFilterBtn: document.getElementById("toggleFavFilterBtn"),
+        favCounterBadge: document.getElementById("favCounterBadge"),
+        copyAllBtn: document.getElementById("copyAllBtn"),
+        exportTxtBtn: document.getElementById("exportTxtBtn"),
+
+        categoryTabs: document.getElementById("categoryTabs"),
+        searchInput: document.getElementById("searchInput"),
+        sortSelect: document.getElementById("sortSelect"),
+        segBtns: document.querySelectorAll(".seg-btn"),
+        fontRange: document.getElementById("fontRange"),
+        fontPxReadout: document.getElementById("fontPxReadout"),
+
+        resultsCountText: document.getElementById("resultsCountText"),
+        outputTable: document.getElementById("outputTable"),
+        emptyStateBox: document.getElementById("emptyStateBox"),
+        resetFiltersBtn: document.getElementById("resetFiltersBtn"),
+        paginationBar: document.getElementById("paginationBar"),
+        loadMoreBtn: document.getElementById("loadMoreBtn"),
+        showAllBtn: document.getElementById("showAllBtn"),
+        toastRack: document.getElementById("toastRack")
+      };
+
+      /* ----------------------------------------------------------------------
+         5. GENERATION & FILTER PIPELINE
+         ---------------------------------------------------------------------- */
+      function getBaseName() {
+        const clean = state.inputText.trim();
+        return clean.length > 0 ? clean : "PLAYER";
+      }
+
+      function renderTemplate(tpl, baseText) {
+        const [id, name, category, prefix, suffix, fontKey, joiner, popularity] = tpl;
+
+        // Pure blank space items stay strictly blank characters
+        if (category === "Invisible / Blank" && id <= 103) {
+          return { id, name, category, popularity, output: prefix + suffix };
+        }
+
+        const transformed = applyTypography(baseText, fontKey, joiner);
+        return {
+          id,
+          name,
+          category,
+          popularity,
+          output: `${prefix}${transformed}${suffix}`
+        };
+      }
+
+      function queryFilteredTemplates() {
+        const baseText = getBaseName();
+        const q = state.search.trim().toLowerCase();
+
+        let items = TEMPLATES.map((tpl) => renderTemplate(tpl, baseText));
+
+        if (state.onlyFavorites || state.sort === "favorites") {
+          items = items.filter((item) => state.favorites.includes(item.id));
+        }
+
+        if (state.category !== "All Styles") {
+          items = items.filter((item) => item.category === state.category);
+        }
+
+        if (q) {
+          items = items.filter(
+            (item) =>
+              item.name.toLowerCase().includes(q) ||
+              item.category.toLowerCase().includes(q) ||
+              item.output.toLowerCase().includes(q)
+          );
+        }
+
+        if (state.sort === "popular") {
+          items.sort((a, b) => b.popularity - a.popularity || a.id - b.id);
+        } else if (state.sort === "newest") {
+          items.sort((a, b) => b.id - a.id);
+        } else if (state.sort === "favorites") {
+          items.sort((a, b) => b.popularity - a.popularity);
+        }
+
+        return items;
+      }
+
+      /* ----------------------------------------------------------------------
+         6. CLIPBOARD & TOAST UTILITIES
+         ---------------------------------------------------------------------- */
+      async function writeClipboard(text) {
+        if (!text) return false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {
+          // Fallback below
+        }
+
+        try {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.top = "-9999px";
+          document.body.appendChild(area);
+          area.focus();
+          area.select();
+          area.setSelectionRange(0, area.value.length);
+          const ok = document.execCommand("copy");
+          document.body.removeChild(area);
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+
+      function notify(msg, tone = "emerald") {
+        const item = document.createElement("div");
+        item.className = `toast-item ${tone === "amber" ? "amber" : ""}`;
+        item.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${tone === "amber" ? "#f59e0b" : "#10b981"}" stroke-width="2.6">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span>${escapeHtml(msg)}</span>
+        `;
+        el.toastRack.appendChild(item);
+
+        setTimeout(() => {
+          item.style.opacity = "0";
+          item.style.transform = "translateY(6px)";
+          item.style.transition = "all 0.16s ease";
+          setTimeout(() => item.remove(), 170);
+        }, 2000);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      /* ----------------------------------------------------------------------
+         7. UI RENDERERS
+         ---------------------------------------------------------------------- */
+      function updateLimitIndicator() {
+        const len = Array.from(state.inputText).length;
+        el.ffLimitBadge.textContent = `${len} / 12 FF`;
+        el.ffLimitBadge.classList.toggle("over-limit", len > 12);
+      }
+
+      function renderRecentChips() {
+        if (!state.recent.length) {
+          el.recentList.innerHTML = `<span style="font-size:0.72rem;color:var(--text-muted);">None</span>`;
+          return;
+        }
+        el.recentList.innerHTML = state.recent
+          .map((name) => `<button type="button" class="recent-chip" data-recent="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
+          .join("");
+      }
+
+      function recordRecentName(name) {
+        const clean = name.trim();
+        if (!clean) return;
+        state.recent = [clean, ...state.recent.filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+        writeStorage(STORAGE_KEYS.RECENT, state.recent);
+        renderRecentChips();
+      }
+
+      function renderSquadSlot() {
+        if (state.customSlotOverride) {
+          el.squadSlotOutput.textContent = state.customSlotOverride;
+          el.activeSlotStyleLabel.textContent = "Custom Random Wrapper";
+          el.slotCharLen.textContent = `${Array.from(state.customSlotOverride).length} chars`;
+          return;
+        }
+
+        const tpl = TEMPLATES.find((t) => t[0] === state.slotTemplateId) || TEMPLATES[0];
+        const rendered = renderTemplate(tpl, getBaseName());
+        el.squadSlotOutput.textContent = rendered.output;
+        el.activeSlotStyleLabel.textContent = `#${rendered.id} ${rendered.name}`;
+        el.slotCharLen.textContent = `${Array.from(rendered.output).length} chars`;
+      }
+
+      function renderCategoryTabs() {
+        const counts = { "All Styles": TEMPLATES.length };
+        TEMPLATES.forEach((tpl) => {
+          counts[tpl[2]] = (counts[tpl[2]] || 0) + 1;
+        });
+
+        el.categoryTabs.innerHTML = CATEGORY_LIST.map((cat) => {
+          const isActive = state.category === cat;
+          return `
+            <button
+              type="button"
+              class="cat-tab ${isActive ? "active" : ""}"
+              data-category="${escapeHtml(cat)}"
+              role="tab"
+              aria-selected="${isActive}"
+            >
+              <span>${escapeHtml(cat)}</span>
+              <span class="cat-tab-num">${counts[cat] || 0}</span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      function renderOutputList() {
+        const filtered = queryFilteredTemplates();
+        const visible = filtered.slice(0, state.pageLimit);
+
+        el.favCounterBadge.textContent = state.favorites.length;
+        el.toggleFavFilterBtn.classList.toggle("active-toggle", state.onlyFavorites);
+        el.resultsCountText.innerHTML = `Showing <strong>${visible.length}</strong> of <strong>${filtered.length}</strong> styles`;
+
+        if (filtered.length === 0) {
+          el.outputTable.style.display = "none";
+          el.emptyStateBox.style.display = "block";
+          el.paginationBar.style.display = "none";
+          return;
+        }
+
+        el.outputTable.style.display = "block";
+        el.emptyStateBox.style.display = "none";
+
+        el.outputTable.innerHTML = visible
+          .map((item) => {
+            const isFav = state.favorites.includes(item.id);
+            const isSlotActive = !state.customSlotOverride && state.slotTemplateId === item.id;
+
+            return `
+              <div class="nick-row ${isFav ? "is-favorite" : ""}" data-id="${item.id}">
+                <div class="row-left">
+                  <div class="row-meta">
+                    <span class="row-style-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+                    <span class="row-cat-tag">${escapeHtml(item.category)}</span>
+                  </div>
+                  <div class="row-unicode-output" data-action="copy" title="Click to copy">${escapeHtml(item.output)}</div>
+                </div>
+
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="row-icon-btn ${isSlotActive ? "active-slot" : ""}"
+                    data-action="preview"
+                    title="Test in Squad-Slot Preview"
+                    aria-label="Test in Squad-Slot Preview"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                      <circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/>
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="row-icon-btn ${isFav ? "active-fav" : ""}"
+                    data-action="fav"
+                    title="${isFav ? "Remove favorite" : "Save favorite"}"
+                    aria-label="Toggle favorite"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="${isFav ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.1">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="row-icon-btn"
+                    data-action="share"
+                    title="Share nickname"
+                    aria-label="Share nickname"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                      <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                    </svg>
+                  </button>
+
+                  <button type="button" class="btn-copy-row" data-action="copy">
+                    <span>Copy</span>
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        if (visible.length < filtered.length) {
+          el.paginationBar.style.display = "flex";
+          const rem = filtered.length - visible.length;
+          el.loadMoreBtn.textContent = `Load More (+${Math.min(35, rem)} of ${rem} remaining)`;
+        } else {
+          el.paginationBar.style.display = "none";
+        }
+      }
+
+      function applyPreviewFontSize(px) {
+        const val = Math.max(14, Math.min(32, Number(px) || 19));
+        state.fontSize = val;
+        document.documentElement.style.setProperty("--preview-size", `${val}px`);
+        el.fontRange.value = val;
+        el.fontPxReadout.textContent = `${val}px`;
+
+        el.segBtns.forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.px) === val);
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         8. EVENT BINDINGS
+         ---------------------------------------------------------------------- */
+      function bindEvents() {
+        // Real-time input updates
+        el.nameInput.addEventListener("input", (e) => {
+          state.inputText = e.target.value;
+          state.customSlotOverride = null;
+          updateLimitIndicator();
+          renderSquadSlot();
+          renderOutputList();
+        });
+
+        el.nameInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            recordRecentName(state.inputText);
+            notify(`Updated all ${TEMPLATES.length} styles`, "amber");
+          }
+        });
+
+        el.clearInputBtn.addEventListener("click", () => {
+          state.inputText = "";
+          state.customSlotOverride = null;
+          el.nameInput.value = "";
+          el.nameInput.focus();
+          updateLimitIndicator();
+          renderSquadSlot();
+          renderOutputList();
+        });
+
+        // Random Callsign
+        el.randomProBtn.addEventListener("click", () => {
+          const current = state.inputText.trim().toUpperCase();
+          const candidates = CALLSIGN_POOL.filter((c) => c !== current);
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          const randomTpl = TEMPLATES[Math.floor(Math.random() * 65)];
+
+          state.inputText = pick;
+          state.customSlotOverride = null;
+          state.slotTemplateId = randomTpl[0];
+          el.nameInput.value = pick;
+
+          updateLimitIndicator();
+          recordRecentName(pick);
+          renderSquadSlot();
+          renderOutputList();
+          notify(`Callsign generated: ${pick}`, "amber");
+        });
+
+        // Random Symbol Wrapper
+        el.randomWrapBtn.addEventListener("click", async () => {
+          const base = getBaseName();
+          const fontKeys = Object.keys(UNICODE_ALPHABETS);
+          const fKey = fontKeys[Math.floor(Math.random() * fontKeys.length)];
+          const [pre, suf] = WRAPPER_PAIRS[Math.floor(Math.random() * WRAPPER_PAIRS.length)];
+          const wrapped = `${pre}${applyTypography(base, fKey, null)}${suf}`;
+
+          state.customSlotOverride = wrapped;
+          renderSquadSlot();
+          const ok = await writeClipboard(wrapped);
+          notify(ok ? `Wrapped & copied: ${wrapped}` : `Wrapped: ${wrapped}`);
+        });
+
+        // Recent history chips
+        el.recentList.addEventListener("click", (e) => {
+          const chip = e.target.closest("[data-recent]");
+          if (!chip) return;
+          state.inputText = chip.dataset.recent;
+          state.customSlotOverride = null;
+          el.nameInput.value = state.inputText;
+          updateLimitIndicator();
+          renderSquadSlot();
+          renderOutputList();
+        });
+
+        el.clearRecentBtn.addEventListener("click", () => {
+          state.recent = [];
+          writeStorage(STORAGE_KEYS.RECENT, []);
+          renderRecentChips();
+          notify("Recent history cleared", "amber");
+        });
+
+        // Squad-slot controls
+        el.nextSlotStyleBtn.addEventListener("click", () => {
+          state.customSlotOverride = null;
+          const idx = TEMPLATES.findIndex((t) => t[0] === state.slotTemplateId);
+          const next = TEMPLATES[(idx + 1) % TEMPLATES.length];
+          state.slotTemplateId = next[0];
+          renderSquadSlot();
+          renderOutputList();
+        });
+
+        el.copySlotBtn.addEventListener("click", async () => {
+          const text = el.squadSlotOutput.textContent;
+          const ok = await writeClipboard(text);
+          if (ok) {
+            recordRecentName(state.inputText);
+            notify(`Copied slot tag: ${text}`);
+          }
+        });
+
+        // Header tools
+        el.toggleFavFilterBtn.addEventListener("click", () => {
+          state.onlyFavorites = !state.onlyFavorites;
+          state.pageLimit = 35;
+          renderOutputList();
+        });
+
+        el.copyAllBtn.addEventListener("click", async () => {
+          const list = queryFilteredTemplates().slice(0, state.pageLimit);
+          if (!list.length) return;
+          const joined = list.map((item) => item.output).join("\n");
+          const ok = await writeClipboard(joined);
+          if (ok) {
+            notify(`Copied ${list.length} nicknames to clipboard`);
+          }
+        });
+
+        el.exportTxtBtn.addEventListener("click", () => {
+          const list = queryFilteredTemplates();
+          if (!list.length) return;
+          const base = getBaseName();
+          const header = `TagCraft // FF Name Studio — "${base}" (${list.length} Styles)\n--------------------------------------------------\n\n`;
+          const lines = list.map((item, idx) => `${idx + 1}. ${item.output}  [${item.name}]`).join("\n");
+          const blob = new Blob([header + lines], { type: "text/plain;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `TagCraft-${base.replace(/[^a-zA-Z0-9_-]/g, "_")}.txt`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          notify(`Exported ${list.length} styles to .TXT`, "amber");
+        });
+
+        // Category tabs
+        el.categoryTabs.addEventListener("click", (e) => {
+          const tab = e.target.closest("[data-category]");
+          if (!tab) return;
+          state.category = tab.dataset.category;
+          state.pageLimit = 35;
+          renderCategoryTabs();
+          renderOutputList();
+        });
+
+        // Search & Sort
+        el.searchInput.addEventListener("input", (e) => {
+          state.search = e.target.value;
+          state.pageLimit = 35;
+          renderOutputList();
+        });
+
+        el.sortSelect.addEventListener("change", (e) => {
+          state.sort = e.target.value;
+          state.pageLimit = 35;
+          renderOutputList();
+        });
+
+        // Font size slider & S/M/L presets
+        el.fontRange.addEventListener("input", (e) => {
+          applyPreviewFontSize(e.target.value);
+        });
+
+        el.segBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            applyPreviewFontSize(btn.dataset.px);
+          });
+        });
+
+        // Row actions delegation
+        el.outputTable.addEventListener("click", async (e) => {
+          const trigger = e.target.closest("[data-action]");
+          const row = e.target.closest(".nick-row");
+          if (!trigger || !row) return;
+
+          const id = Number(row.dataset.id);
+          const action = trigger.dataset.action;
+          const tpl = TEMPLATES.find((t) => t[0] === id);
+          if (!tpl) return;
+
+          const rendered = renderTemplate(tpl, getBaseName());
+
+          if (action === "copy") {
+            const ok = await writeClipboard(rendered.output);
+            if (ok) {
+              recordRecentName(state.inputText);
+              const copyBtn = row.querySelector(".btn-copy-row");
+              const label = copyBtn.querySelector("span");
+              copyBtn.classList.add("copied-state");
+              label.textContent = "Copied";
+              notify(`Copied: ${rendered.output}`);
+
+              setTimeout(() => {
+                copyBtn.classList.remove("copied-state");
+                label.textContent = "Copy";
+              }, 1300);
+            }
+          } else if (action === "preview") {
+            state.customSlotOverride = null;
+            state.slotTemplateId = id;
+            renderSquadSlot();
+            renderOutputList();
+            notify(`Loaded "${rendered.name}" in Squad-Slot`, "amber");
+          } else if (action === "fav") {
+            const exists = state.favorites.includes(id);
+            if (exists) {
+              state.favorites = state.favorites.filter((fid) => fid !== id);
+              notify("Removed from Favorites", "amber");
+            } else {
+              state.favorites.push(id);
+              notify("Saved to Favorites");
+            }
+            writeStorage(STORAGE_KEYS.FAVS, state.favorites);
+            renderOutputList();
+          } else if (action === "share") {
+            if (navigator.share) {
+              try {
+                await navigator.share({
+                  title: "TagCraft FF Nickname",
+                  text: rendered.output
+                });
+                return;
+              } catch {
+                // Fallback to clipboard copy
+              }
+            }
+            const ok = await writeClipboard(rendered.output);
+            if (ok) {
+              notify(`Copied for sharing: ${rendered.output}`);
+            }
+          }
+        });
+
+        // Pagination & Reset
+        el.loadMoreBtn.addEventListener("click", () => {
+          state.pageLimit += 35;
+          renderOutputList();
+        });
+
+        el.showAllBtn.addEventListener("click", () => {
+          state.pageLimit = TEMPLATES.length;
+          renderOutputList();
+        });
+
+        el.resetFiltersBtn.addEventListener("click", () => {
+          state.category = "All Styles";
+          state.search = "";
+          state.sort = "popular";
+          state.onlyFavorites = false;
+          state.pageLimit = 35;
+          el.searchInput.value = "";
+          el.sortSelect.value = "popular";
+          renderCategoryTabs();
+          renderOutputList();
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         9. BOOTSTRAP
+         ---------------------------------------------------------------------- */
+      function initStudio() {
+        updateLimitIndicator();
+        renderRecentChips();
+        renderCategoryTabs();
+        renderSquadSlot();
+        renderOutputList();
+        bindEvents();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initStudio);
+      } else {
+        initStudio();
+      }
+    })();
+  </script>
+</body>
+</html>
